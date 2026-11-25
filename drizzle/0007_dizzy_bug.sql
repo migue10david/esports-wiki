@@ -1,0 +1,2 @@
+ALTER TABLE "tournament" ADD COLUMN "results_finalized_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "team_tournament_result" ADD CONSTRAINT "team_tournament_result_tournament_placement_unique" UNIQUE("tournament_id","placement");
