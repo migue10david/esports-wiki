@@ -11,6 +11,8 @@ import { TeamDivisionModule } from './team-division/team-division.module';
 import { TournamentSeriesModule } from './tournament-series/tournament-series.module';
 import { TournamentModule } from './tournament/tournament.module';
 import { TeamTournamentResultModule } from './team-tournament-result/team-tournament-result.module';
+import { AllExceptionsFilter } from './common/filters/all-exception.filter';
+import { APP_FILTER } from '@nestjs/core';
 
 @Module({
   imports: [
@@ -26,6 +28,9 @@ import { TeamTournamentResultModule } from './team-tournament-result/team-tourna
     TeamTournamentResultModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+  ],
 })
 export class AppModule {}
