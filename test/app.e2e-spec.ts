@@ -16,10 +16,37 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
+  afterEach(async () => {
+    await app.close();
+  });
+
   it('/ (GET)', () => {
     return request(app.getHttpServer())
       .get('/')
       .expect(200)
       .expect('Hello World!');
+  });
+
+  it('rejects unknown fields with the unified error envelope', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/game')
+      .send({ slug: 'lol', name: 'League of Legends', notARealField: true })
+      .expect(400);
+
+    const body = response.body as {
+      statusCode?: number;
+      code?: string;
+      message?: string;
+      errors?: string[];
+    };
+
+    expect(body).toMatchObject({
+      statusCode: 400,
+      code: 'BAD_REQUEST',
+      message: 'Validation failed',
+    });
+    expect(body.errors).toEqual(
+      expect.arrayContaining([expect.stringContaining('notARealField')]),
+    );
   });
 });

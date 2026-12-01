@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DbModule } from './db/db.module';
@@ -12,7 +12,7 @@ import { TournamentSeriesModule } from './tournament-series/tournament-series.mo
 import { TournamentModule } from './tournament/tournament.module';
 import { TeamTournamentResultModule } from './team-tournament-result/team-tournament-result.module';
 import { AllExceptionsFilter } from './common/filters/all-exception.filter';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 
 @Module({
   imports: [
@@ -31,6 +31,14 @@ import { APP_FILTER } from '@nestjs/core';
   providers: [
     AppService,
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    },
   ],
 })
 export class AppModule {}
