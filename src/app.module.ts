@@ -1,4 +1,5 @@
 import { Module, ValidationPipe } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DbModule } from './db/db.module';
@@ -13,9 +14,15 @@ import { TournamentModule } from './tournament/tournament.module';
 import { TeamTournamentResultModule } from './team-tournament-result/team-tournament-result.module';
 import { AllExceptionsFilter } from './common/filters/all-exception.filter';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { validateEnvironment } from './config/env.validation';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      validate: validateEnvironment,
+    }),
     DbModule,
     GameModule,
     RegionModule,

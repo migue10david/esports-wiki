@@ -1,18 +1,16 @@
-import * as postgres from 'postgres';
+import { ConfigService } from '@nestjs/config';
 import { drizzle } from 'drizzle-orm/postgres-js';
+import * as postgres from 'postgres';
 
 export const DRIZZLE = Symbol('DRIZZLE');
 
 export const drizzleProvider = {
   provide: DRIZZLE,
-  useFactory: () => {
-    const databaseUrl = process.env.DATABASE_URL;
-
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL is not configured');
-    }
-
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => {
+    const databaseUrl = config.getOrThrow<string>('DATABASE_URL');
     const client = postgres(databaseUrl);
+
     return drizzle(client);
   },
 };
