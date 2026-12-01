@@ -5,12 +5,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, eq, sql, type SQL } from 'drizzle-orm';
+import { asc, count, eq, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DRIZZLE } from '../db/db.provider';
 import { teamTournamentResult, tournament } from '../db/schema';
 import { CreateTeamTournamentResultDto } from './dto/create-team-tournament-result.dto';
-import { teamTournamentResultFilterMap, TeamTournamentResultQueryDto } from './dto/team-tournament-result-query.dto';
+import {
+  teamTournamentResultFilterMap,
+  TeamTournamentResultQueryDto,
+} from './dto/team-tournament-result-query.dto';
 import { UpdateTeamTournamentResultDto } from './dto/update-team-tournament-result.dto';
 import { TeamTournamentResultErrorCode } from './errors/team-tournament-result-error-codes';
 import { validatePrizeAllocation } from './helpers/prize-allocation.helper';
@@ -18,12 +21,16 @@ import { formatCents, toCents } from './helpers/prize-money.helper';
 import { throwMappedError } from './helpers/team-tournament-result-error.helper';
 import { buildWhere } from 'src/common/dto/filters-helper.dto';
 
+type DbTransaction = Parameters<
+  Parameters<PostgresJsDatabase['transaction']>[0]
+>[0];
+
 @Injectable()
 export class TeamTournamentResultService {
   constructor(
     @Inject(DRIZZLE)
     private readonly db: PostgresJsDatabase,
-  ) { }
+  ) {}
 
   async create(createDto: CreateTeamTournamentResultDto) {
     try {
@@ -63,22 +70,6 @@ export class TeamTournamentResultService {
 
   async findAll(query: TeamTournamentResultQueryDto) {
     const { page, limit, teamDivisionId, tournamentId, placement } = query;
-    // const conditions: SQL[] = [];
-
-    // if (teamDivisionId) {
-    //   conditions.push(eq(teamTournamentResult.teamDivisionId, teamDivisionId));
-    // }
-
-    // if (tournamentId) {
-    //   conditions.push(eq(teamTournamentResult.tournamentId, tournamentId));
-    // }
-
-    // if (placement !== undefined) {
-    //   conditions.push(eq(teamTournamentResult.placement, placement));
-    // }
-
-    // const where = conditions.length ? and(...conditions) : undefined;
-
     const where = buildWhere(teamTournamentResultFilterMap, {
       teamDivisionId,
       tournamentId,
@@ -290,7 +281,7 @@ export class TeamTournamentResultService {
     });
   }
 
-  private async lockTournament(tx: any, tournamentId: string) {
+  private async lockTournament(tx: DbTransaction, tournamentId: string) {
     await tx.execute(
       sql`select id from tournament where id = ${tournamentId} for update`,
     );
@@ -306,7 +297,7 @@ export class TeamTournamentResultService {
     return lockedTournament;
   }
 
-  private async getPrizeTotal(tx: any, tournamentId: string) {
+  private async getPrizeTotal(tx: DbTransaction, tournamentId: string) {
     const [result] = await tx
       .select({
         total: sql<string>`coalesce(sum(${teamTournamentResult.prizeWon}), 0)`,

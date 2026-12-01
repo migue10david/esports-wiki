@@ -68,7 +68,7 @@ export class OrganizationService {
       this.db
         .select({
           organization,
-          regionName: region.name
+          regionName: region.name,
         })
         .from(organization)
         .leftJoin(region, eq(organization.regionId, region.id))

@@ -4,13 +4,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, eq, ilike, or, type SQL } from 'drizzle-orm';
+import { asc, count, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DRIZZLE } from '../db/db.provider';
 import { isUniqueViolation } from '../db/errors/is-unique-violation';
 import { tournament } from '../db/schema';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
-import { tournamentFilterMap, TournamentQueryDto } from './dto/tournament-query.dto';
+import {
+  tournamentFilterMap,
+  TournamentQueryDto,
+} from './dto/tournament-query.dto';
 import { UpdateTournamentDto } from './dto/update-tournament.dto';
 import { buildWhere } from 'src/common/dto/filters-helper.dto';
 
@@ -42,26 +45,13 @@ export class TournamentService {
 
   async findAll(query: TournamentQueryDto) {
     const { page, limit, search, gameId, seriesId, tier, status } = query;
-    // const conditions: SQL[] = [];
-
-    // if (search) {
-    //   const searchCondition = or(
-    //     ilike(tournament.name, `%${search}%`),
-    //     ilike(tournament.slug, `%${search}%`),
-    //   );
-
-    //   if (searchCondition) {
-    //     conditions.push(searchCondition);
-    //   }
-    // }
-
-    // if (gameId) conditions.push(eq(tournament.gameId, gameId));
-    // if (seriesId) conditions.push(eq(tournament.seriesId, seriesId));
-    // if (tier) conditions.push(eq(tournament.tier, tier));
-    // if (status) conditions.push(eq(tournament.status, status));
-
-    // const where = conditions.length ? and(...conditions) : undefined;
-    const where = buildWhere(tournamentFilterMap, { search, gameId, seriesId, tier, status });
+    const where = buildWhere(tournamentFilterMap, {
+      search,
+      gameId,
+      seriesId,
+      tier,
+      status,
+    });
     const offset = (page - 1) * limit;
     const [data, totalResult] = await Promise.all([
       this.db

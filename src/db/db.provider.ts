@@ -1,4 +1,4 @@
-import postgres = require('postgres');
+import * as postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 
 export const DRIZZLE = Symbol('DRIZZLE');

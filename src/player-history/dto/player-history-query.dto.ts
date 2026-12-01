@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { toBoolean } from '../../common/dto/transforms';
 
 export class PlayerHistoryQueryDto extends PaginationQueryDto {
   @IsOptional()
@@ -12,11 +13,7 @@ export class PlayerHistoryQueryDto extends PaginationQueryDto {
   playerId?: string;
 
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-    return value;
-  })
+  @Transform(toBoolean)
   @IsBoolean()
   isActive?: boolean;
 }

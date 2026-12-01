@@ -6,7 +6,7 @@ export class CreateRegionDto {
   @IsNotEmpty()
   name!: string;
 
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toUpperCase() : value,
   )
   @IsString()
