@@ -1,120 +1,114 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Esports Wiki API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+REST API for an esports wiki: games, regions, organizations, teams, tournaments, players and tournament results.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Stack
 
-## Description
+| Concern         | Choice                                           |
+| --------------- | ------------------------------------------------ |
+| Framework       | NestJS 11 on Express                             |
+| Database        | PostgreSQL with Drizzle ORM (postgres.js driver) |
+| Validation      | `class-validator` / `class-transformer`          |
+| API docs        | Swagger / OpenAPI 3                              |
+| Tests           | Jest (unit) and Supertest (e2e)                  |
+| Package manager | pnpm                                             |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Requirements
 
-## Project setup
+- Node.js 20 or newer
+- pnpm
+- A PostgreSQL database
+
+## Getting started
 
 ```bash
-$ pnpm install
+cp .env.example .env      # then fill in DATABASE_URL
+pnpm install
+pnpm db:migrate
+pnpm start:dev
 ```
 
-## Compile and run the project
+The application refuses to start when the environment is invalid, so a bad
+`DATABASE_URL` fails at boot instead of during the first request.
 
-```bash
-# development
-$ pnpm run start
+## Configuration
 
-# watch mode
-$ pnpm run start:dev
+| Variable       | Required | Default | Notes                        |
+| -------------- | -------- | ------- | ---------------------------- |
+| `DATABASE_URL` | yes      | —       | PostgreSQL connection string |
+| `PORT`         | no       | `3000`  | HTTP port                    |
 
-# production mode
-$ pnpm run start:prod
-```
+Environment variables are loaded and validated through `@nestjs/config`; see
+`src/config/env.validation.ts`.
 
-## Run tests
+## Endpoints
 
-```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
-```
-
-## Database
-
-The application is configured for PostgreSQL with Drizzle ORM. Set the connection string before running the application or database commands:
-
-```bash
-export DATABASE_URL="postgresql://user:password@localhost:5432/esports_wiki"
-```
-
-Define each table in its own file under `src/db/schema/`, export it from `src/db/schema/index.ts`, then generate and apply migrations:
+The API is served under `/api`:
 
 ```text
-src/db/schema/
-├── game.schema.ts
-└── index.ts
+http://localhost:3000/api
 ```
 
-Schemas can be imported from the directory index:
+Two groups stay outside that prefix because they are infrastructure, not API
+surface:
 
-```ts
-import { game } from './db/schema';
-```
+| Endpoint            | Purpose                                            |
+| ------------------- | -------------------------------------------------- |
+| `GET /health/live`  | Liveness. Answers without touching any dependency. |
+| `GET /health/ready` | Readiness. Runs `select 1` against PostgreSQL.     |
+| `GET /docs`         | Interactive Swagger UI.                            |
+| `GET /docs-json`    | The OpenAPI document.                              |
 
-```bash
-pnpm run db:generate
-pnpm run db:migrate
-```
+`/health/ready` answers `503` when the database is unreachable. The response
+carries a generic message; the driver error is logged so connection details are
+never exposed.
 
-Incoming request DTOs are validated globally with `class-validator` and transformed with `class-transformer`. Properties without validation decorators are rejected.
+### Resources
 
-### Pagination and filters
+| Resource                | Base path                     |
+| ----------------------- | ----------------------------- |
+| Games                   | `/api/game`                   |
+| Regions                 | `/api/region`                 |
+| Organizations           | `/api/organization`           |
+| Players                 | `/api/player`                 |
+| Player history          | `/api/player-history`         |
+| Team divisions          | `/api/team-division`          |
+| Tournament series       | `/api/tournament-series`      |
+| Tournaments             | `/api/tournament`             |
+| Team tournament results | `/api/team-tournament-result` |
 
-`GET /api/organization` and `GET /api/team-division` use the same pagination format:
+Every resource exposes `GET /`, `GET /:id`, `POST /`, `PATCH /:id` and
+`DELETE /:id`. Health checks and Swagger describe themselves.
+
+## Pagination and filters
+
+List endpoints share the same pagination contract:
 
 ```text
 ?page=1&limit=20
 ```
 
-The default page is `1`, the default limit is `20`, and the maximum limit is `100`. Responses include `data` and:
+`page` defaults to `1`, `limit` defaults to `20`, and `limit` cannot exceed
+`100`. Responses wrap the rows and the pagination metadata:
 
 ```json
 {
-  "page": 1,
-  "limit": 20,
-  "total": 0,
-  "totalPages": 0
+  "data": [],
+  "meta": { "page": 1, "limit": 20, "total": 0, "totalPages": 0 }
 }
 ```
 
 Available filters:
 
-- `/api/organization`: `search`, `regionId`, `isActive`
-- `/api/team-division`: `search`, `organizationId`, `gameId`, `isActive`
-- `/api/tournament-series`: `search`, `gameId`
-- `/api/tournament`: `search`, `gameId`, `seriesId`, `tier`, `status`
-- `/api/team-tournament-result`: `teamDivisionId`, `tournamentId`, `placement`
-- `/api/player`: `search`, `gameId`, `regionId`, `role`, `isActive`
-- `/api/player-history`: `teamDivisionId`, `playerId`, `isActive`
+| Endpoint                      | Filters                                            |
+| ----------------------------- | -------------------------------------------------- |
+| `/api/organization`           | `search`, `regionId`, `isActive`                   |
+| `/api/team-division`          | `search`, `organizationId`, `gameId`, `isActive`   |
+| `/api/tournament-series`      | `search`, `gameId`                                 |
+| `/api/tournament`             | `search`, `gameId`, `seriesId`, `tier`, `status`   |
+| `/api/team-tournament-result` | `teamDivisionId`, `tournamentId`, `placement`      |
+| `/api/player`                 | `search`, `gameId`, `regionId`, `role`, `isActive` |
+| `/api/player-history`         | `teamDivisionId`, `playerId`, `isActive`           |
 
 For example:
 
@@ -122,137 +116,115 @@ For example:
 GET /api/team-division?page=1&limit=20&organizationId=<uuid>&isActive=true
 ```
 
-Tournament Series uses the same pagination response and can be filtered by game:
+## Input validation
 
-```text
-GET /api/tournament-series?page=1&limit=20&gameId=<uuid>&search=world
-```
+Request bodies and query parameters are validated globally. Unknown properties
+are rejected instead of silently ignored, so a typo returns `400` rather than a
+half-applied update.
 
-Tournament supports optional series and competition metadata:
+## Error responses
 
-```json
-{
-  "slug": "world-championship-2026",
-  "name": "World Championship 2026",
-  "gameId": "<game-uuid>",
-  "seriesId": "<series-uuid>",
-  "tier": "S",
-  "startDate": "2026-09-01",
-  "endDate": "2026-09-30",
-  "prizePool": 1000000.0,
-  "currency": "USD",
-  "location": "Seoul",
-  "format": "Double elimination",
-  "status": "upcoming",
-  "extraData": {}
-}
-```
-
-Team tournament results record a team's placement and optional prize:
+Every error, handled or not, returns the same envelope:
 
 ```json
 {
-  "teamDivisionId": "<team-division-uuid>",
-  "tournamentId": "<tournament-uuid>",
-  "placement": 1,
-  "prizeWon": 100000.0
+  "statusCode": 400,
+  "code": "BAD_REQUEST",
+  "message": "Validation failed",
+  "errors": ["name should not be empty"],
+  "path": "/api/game",
+  "timestamp": "2026-12-01T12:00:00.000Z"
 }
 ```
+
+`field` and `details` appear when the error is tied to a specific property.
+Unexpected exceptions are logged and reduced to `500 Internal server error`, so
+stack traces never reach the client.
+
+Domain errors use stable codes. For example, a duplicate placement returns
+`PLACEMENT_ALREADY_TAKEN` with `field: "placement"`, while a prize that exceeds
+the pool returns `PRIZE_WON_EXCEEDS_POOL` or `TOTAL_PRIZE_EXCEEDS_POOL` with
+`field: "prizeWon"`.
+
+## Tournament results
 
 Results are loaded as a draft. A tournament cannot have duplicate placements,
-the accumulated prizes cannot exceed its `prizePool`, and finalization requires
+the accumulated prizes cannot exceed its `prizePool`, and finalizing requires
 the accumulated prizes to equal the full `prizePool`:
 
 ```text
 POST /api/team-tournament-result/tournament/<tournament-uuid>/finalize
 ```
 
-After finalization, creating, updating, or deleting results is rejected. The
+After finalization, creating, updating or deleting results is rejected and the
 tournament stores the finalization time in `resultsFinalizedAt`.
 
-Errors identify the affected field with a stable `code`. For example, a
-duplicate placement returns `PLACEMENT_ALREADY_TAKEN` with `field: "placement"`,
-while an excessive prize returns `PRIZE_WON_EXCEEDS_POOL` or
-`TOTAL_PRIZE_EXCEEDS_POOL` with `field: "prizeWon"`.
+## Database
 
-Players use a game-specific text role and support optional region, birthday,
-and metadata:
+Tables are defined one file per table under `src/db/schema/` and exported from
+`src/db/schema/index.ts`:
 
-```json
-{
-  "slug": "faker",
-  "nickname": "Faker",
-  "realName": "Lee Sang-hyeok",
-  "gameId": "<game-uuid>",
-  "regionId": "<region-uuid>",
-  "birthday": "1996-05-07",
-  "isActive": true,
-  "role": "Mid",
-  "extraData": {}
-}
+```ts
+import { game } from './db/schema';
 ```
 
-Players can be listed with the standard pagination and filters:
-
-```text
-GET /api/player?page=1&limit=20&gameId=<uuid>&role=Mid&isActive=true
-```
-
-Player history records team membership periods. `joinDate` is required,
-`leaveDate` is optional, and multiple historical periods are allowed:
-
-```json
-{
-  "teamDivisionId": "<team-division-uuid>",
-  "playerId": "<player-uuid>",
-  "joinDate": "2026-01-15",
-  "leaveDate": null,
-  "isActive": true
-}
-```
-
-The listing uses the standard pagination format:
-
-```text
-GET /api/player-history?page=1&limit=20&playerId=<uuid>&isActive=true
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Generate and apply migrations:
 
 ```bash
-$ pnpm install -g mau
-$ mau deploy
+pnpm db:generate
+pnpm db:migrate
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+`drizzle.config.ts` loads `.env`, so the commands work without exporting
+`DATABASE_URL` by hand.
 
-## Resources
+## Scripts
 
-Check out a few resources that may come in handy when working with NestJS:
+| Command            | Description                           |
+| ------------------ | ------------------------------------- |
+| `pnpm start:dev`   | Watch mode                            |
+| `pnpm build`       | Compile to `dist/`                    |
+| `pnpm start:prod`  | Run the compiled build                |
+| `pnpm lint`        | ESLint with type information          |
+| `pnpm format`      | Prettier                              |
+| `pnpm test`        | Unit tests                            |
+| `pnpm test:e2e`    | End-to-end tests                      |
+| `pnpm db:generate` | Generate a migration from the schemas |
+| `pnpm db:migrate`  | Apply pending migrations              |
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Tests
 
-## Support
+```bash
+pnpm test        # unit
+pnpm test:e2e    # e2e
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Unit tests cover the error filter contract, environment validation and the
+database health indicator. End-to-end tests boot the real application module and
+cover request validation, both health probes and the generated OpenAPI
+document. E2e tests do not need a database: readiness is exercised against an
+unreachable port.
 
-## Stay in touch
+## Project structure
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```text
+src/
+├── common/          # shared filters, DTO helpers and transforms
+├── config/          # environment validation
+├── db/              # Drizzle provider, schema, shutdown hook
+├── health/          # liveness and readiness probes
+├── <resource>/      # controller, service, module and dto per resource
+├── app.module.ts
+├── main.ts          # bootstrap: prefix, shutdown hooks, Swagger
+└── swagger.ts       # OpenAPI setup shared with the e2e suite
+test/                # e2e suites
+drizzle/             # generated migrations
+```
 
-## License
+## Known limitations
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- No authentication or authorization: every endpoint is public.
+- `search` passes the term to `ILIKE` without escaping `%` and `_`, so those
+  characters act as wildcards.
+- No CI pipeline; the checks above run locally.
+- No `LICENSE` file is included yet.
