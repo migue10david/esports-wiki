@@ -9,11 +9,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { CreatePlayerDto } from './dto/create-player.dto';
 import { PlayerQueryDto } from './dto/player-query.dto';
 import { UpdatePlayerDto } from './dto/update-player.dto';
 import { PlayerService } from './player.service';
 
+@ApiTags('player')
 @Controller('player')
 export class PlayerController {
   constructor(private readonly playerService: PlayerService) {}

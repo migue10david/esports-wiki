@@ -1,3 +1,5 @@
 allowBuilds:
   '@swc/core': true
   esbuild: true
+  # Telemetry-only postinstall script; it is safe to leave it unexecuted.
+  '@scarf/scarf': false

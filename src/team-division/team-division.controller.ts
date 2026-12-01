@@ -9,11 +9,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { CreateTeamDivisionDto } from './dto/create-team-division.dto';
 import { TeamDivisionQueryDto } from './dto/team-division-query.dto';
 import { UpdateTeamDivisionDto } from './dto/update-team-division.dto';
 import { TeamDivisionService } from './team-division.service';
 
+@ApiTags('team-division')
 @Controller('team-division')
 export class TeamDivisionController {
   constructor(private readonly teamDivisionService: TeamDivisionService) {}

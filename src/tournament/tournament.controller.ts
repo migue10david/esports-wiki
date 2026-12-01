@@ -9,11 +9,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { TournamentQueryDto } from './dto/tournament-query.dto';
 import { UpdateTournamentDto } from './dto/update-tournament.dto';
 import { TournamentService } from './tournament.service';
 
+@ApiTags('tournament')
 @Controller('tournament')
 export class TournamentController {
   constructor(private readonly tournamentService: TournamentService) {}

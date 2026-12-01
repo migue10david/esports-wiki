@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import {
   HealthCheck,
   HealthCheckResult,
@@ -6,6 +7,7 @@ import {
 } from '@nestjs/terminus';
 import { DrizzleHealthIndicator } from './drizzle.health';
 
+@ApiTags('health')
 @Controller('health')
 export class HealthController {
   constructor(
