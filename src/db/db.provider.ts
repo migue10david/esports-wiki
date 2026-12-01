@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import * as postgres from 'postgres';
+import postgres from 'postgres';
 
 export const DRIZZLE = Symbol('DRIZZLE');
 
