@@ -1,9 +1,10 @@
 import { Global, Module } from '@nestjs/common';
-import { drizzleProvider } from './db.provider';
+import { DbService } from './db.service';
+import { drizzleProvider, pgClientProvider } from './db.provider';
 
 @Global()
 @Module({
-  providers: [drizzleProvider],
-  exports: [drizzleProvider],
+  providers: [pgClientProvider, drizzleProvider, DbService],
+  exports: [pgClientProvider, drizzleProvider],
 })
 export class DbModule {}
