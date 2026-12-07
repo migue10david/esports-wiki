@@ -7,3 +7,5 @@ export { teamDivision } from './team-division.schema';
 export { teamTournamentResult } from './team-tournament-result.schema';
 export { tournament } from './tournament.schema';
 export { tournamentSeries } from './tournament-series.schema';
+export { refreshToken } from './refresh-token.schema';
+export { userRole, users } from './user.schema';
