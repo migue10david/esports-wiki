@@ -1,5 +1,12 @@
-import { Module, ValidationPipe } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
+import cookieParser from 'cookie-parser';
 import { DbModule } from './db/db.module';
 import { GameModule } from './game/game.module';
 import { RegionModule } from './region/region.module';
@@ -14,6 +21,8 @@ import { HealthModule } from './health/health.module';
 import { AllExceptionsFilter } from './common/filters/all-exception.filter';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { validateEnvironment } from './config/env.validation';
+import { UsersModule } from './users/users.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -22,6 +31,7 @@ import { validateEnvironment } from './config/env.validation';
       cache: true,
       validate: validateEnvironment,
     }),
+    ScheduleModule.forRoot(),
     DbModule,
     GameModule,
     RegionModule,
@@ -33,6 +43,8 @@ import { validateEnvironment } from './config/env.validation';
     TournamentModule,
     TeamTournamentResultModule,
     HealthModule,
+    UsersModule,
+    AuthModule,
   ],
   controllers: [],
   providers: [
@@ -47,4 +59,8 @@ import { validateEnvironment } from './config/env.validation';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(cookieParser()).forRoutes('*');
+  }
+}

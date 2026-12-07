@@ -1,21 +1,31 @@
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import postgres from 'postgres';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { PG_CLIENT, type PgClient } from './../src/db/db.provider';
 
 describe('Health (e2e)', () => {
   let app: INestApplication<App>;
-  const originalDatabaseUrl = process.env.DATABASE_URL;
+  let unreachableClient: PgClient;
 
   beforeAll(async () => {
     // Port 1 refuses connections, so readiness fails fast and deterministically.
-    process.env.DATABASE_URL =
-      'postgresql://user:password@127.0.0.1:1/esports_wiki';
+    // The client is overridden at the provider level instead of mutating
+    // process.env: ConfigModule.forRoot() runs when AppModule is imported, so
+    // setting DATABASE_URL later would be ignored.
+    unreachableClient = postgres(
+      'postgresql://user:password@127.0.0.1:1/esports_wiki',
+      { connect_timeout: 1, max: 1 },
+    );
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PG_CLIENT)
+      .useValue(unreachableClient)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
@@ -23,7 +33,7 @@ describe('Health (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
-    process.env.DATABASE_URL = originalDatabaseUrl;
+    await unreachableClient.end({ timeout: 1 });
   });
 
   it('/health/live (GET) reports ok without touching the database', async () => {
