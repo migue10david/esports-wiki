@@ -32,7 +32,13 @@ describe('API docs (e2e)', () => {
     const document = response.body as {
       openapi?: string;
       info?: { title?: string };
-      paths?: Record<string, { get?: { tags?: string[] } }>;
+      paths?: Record<
+        string,
+        {
+          get?: { tags?: string[]; responses?: Record<string, unknown> };
+          post?: { responses?: Record<string, unknown> };
+        }
+      >;
     };
 
     expect(document.openapi).toMatch(/^3\./);
@@ -41,6 +47,14 @@ describe('API docs (e2e)', () => {
       expect.arrayContaining(['/api/game', '/health/live', '/health/ready']),
     );
     expect(document.paths?.['/api/game']?.get?.tags).toEqual(['game']);
+
+    const regionPath = document.paths?.['/api/region'];
+    expect(regionPath?.get?.responses?.['200']).toBeDefined();
+    expect(regionPath?.get?.responses?.['400']).toBeDefined();
+    expect(regionPath?.post?.responses?.['201']).toBeDefined();
+    expect(regionPath?.post?.responses?.['401']).toBeDefined();
+    expect(regionPath?.post?.responses?.['403']).toBeDefined();
+    expect(regionPath?.post?.responses?.['409']).toBeDefined();
   });
 
   it('/docs (GET) serves the Swagger UI', async () => {

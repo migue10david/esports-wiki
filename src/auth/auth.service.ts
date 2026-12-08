@@ -133,7 +133,7 @@ export class AuthService {
     }
 
     return this.db.transaction(async (tx) => {
-      const tokens = this.signTokens(user.id, user.email);
+      const tokens = this.signTokens(user.id, user.email, user.role);
 
       const [created] = await tx
         .insert(refreshToken)
@@ -181,7 +181,7 @@ export class AuthService {
     user: UserRow,
     familyId: string,
   ): Promise<AuthTokens> {
-    const tokens = this.signTokens(user.id, user.email);
+    const tokens = this.signTokens(user.id, user.email, user.role);
 
     await this.db.insert(refreshToken).values({
       userId: user.id,
@@ -205,8 +205,12 @@ export class AuthService {
       );
   }
 
-  private signTokens(userId: string, email: string): AuthTokens {
-    const payload: JwtPayload = { sub: userId, email };
+  private signTokens(
+    userId: string,
+    email: string,
+    role: UserRow['role'],
+  ): AuthTokens {
+    const payload: JwtPayload = { sub: userId, email, role };
 
     // A JWT is deterministic: the same payload signed in the same second is
     // byte-identical. `jti` gives every token a unique id so two logins (or a
