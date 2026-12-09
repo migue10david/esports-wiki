@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -9,6 +10,9 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DRIZZLE } from '../db/db.provider';
 import { isUniqueViolation } from '../db/errors/is-unique-violation';
 import { organization, region } from '../db/schema';
+import type { PaginatedResponse } from '../common/http/api-response';
+import type { OrganizationResponseDto } from './dto/organization-response.dto';
+import { ORGANIZATION_ERROR_CODES } from './organization-error-codes';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { OrganizationQueryDto } from './dto/organization-query.dto';
@@ -20,26 +24,31 @@ export class OrganizationService {
     private readonly db: PostgresJsDatabase,
   ) {}
 
-  async create(createOrganizationDto: CreateOrganizationDto) {
+  async create(
+    createOrganizationDto: CreateOrganizationDto,
+  ): Promise<OrganizationResponseDto> {
     try {
       const [createdOrganization] = await this.db
         .insert(organization)
         .values(createOrganizationDto)
         .returning();
 
-      return createdOrganization;
+      return this.findOne(createdOrganization.id);
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictException(
-          'An organization with this slug already exists',
-        );
+        throw new ConflictException({
+          code: ORGANIZATION_ERROR_CODES.ALREADY_EXISTS,
+          message: 'An organization with this slug already exists',
+        });
       }
 
       throw error;
     }
   }
 
-  async findAll(query: OrganizationQueryDto) {
+  async findAll(
+    query: OrganizationQueryDto,
+  ): Promise<PaginatedResponse<OrganizationResponseDto>> {
     const { page, limit, search, regionId, isActive } = query;
     const conditions: SQL[] = [];
 
@@ -85,7 +94,9 @@ export class OrganizationService {
     const total = Number(totalResult[0]?.count ?? 0);
 
     return {
-      data,
+      data: data.map(({ organization: item, regionName }) =>
+        this.toResponse(item, regionName),
+      ),
       meta: {
         page,
         limit,
@@ -95,20 +106,37 @@ export class OrganizationService {
     };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string): Promise<OrganizationResponseDto> {
     const [foundOrganization] = await this.db
       .select()
       .from(organization)
+      .leftJoin(region, eq(organization.regionId, region.id))
       .where(eq(organization.id, id));
 
     if (!foundOrganization) {
-      throw new NotFoundException('Organization not found');
+      throw new NotFoundException({
+        code: ORGANIZATION_ERROR_CODES.NOT_FOUND,
+        message: 'Organization not found',
+      });
     }
 
-    return foundOrganization;
+    return this.toResponse(
+      foundOrganization.organization,
+      foundOrganization.region?.name ?? null,
+    );
   }
 
-  async update(id: string, updateOrganizationDto: UpdateOrganizationDto) {
+  async update(
+    id: string,
+    updateOrganizationDto: UpdateOrganizationDto,
+  ): Promise<OrganizationResponseDto> {
+    if (Object.keys(updateOrganizationDto).length === 0) {
+      throw new BadRequestException({
+        code: ORGANIZATION_ERROR_CODES.EMPTY_UPDATE,
+        message: 'At least one organization field must be provided',
+      });
+    }
+
     try {
       const [updatedOrganization] = await this.db
         .update(organization)
@@ -117,31 +145,58 @@ export class OrganizationService {
         .returning();
 
       if (!updatedOrganization) {
-        throw new NotFoundException('Organization not found');
+        throw new NotFoundException({
+          code: ORGANIZATION_ERROR_CODES.NOT_FOUND,
+          message: 'Organization not found',
+        });
       }
 
-      return updatedOrganization;
+      return this.findOne(updatedOrganization.id);
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictException(
-          'An organization with this slug already exists',
-        );
+        throw new ConflictException({
+          code: ORGANIZATION_ERROR_CODES.ALREADY_EXISTS,
+          message: 'An organization with this slug already exists',
+        });
       }
 
       throw error;
     }
   }
 
-  async remove(id: string) {
-    const [deletedOrganization] = await this.db
-      .delete(organization)
+  async remove(id: string): Promise<OrganizationResponseDto> {
+    const [deactivatedOrganization] = await this.db
+      .update(organization)
+      .set({ isActive: false })
       .where(eq(organization.id, id))
       .returning();
 
-    if (!deletedOrganization) {
-      throw new NotFoundException('Organization not found');
+    if (!deactivatedOrganization) {
+      throw new NotFoundException({
+        code: ORGANIZATION_ERROR_CODES.NOT_FOUND,
+        message: 'Organization not found',
+      });
     }
 
-    return deletedOrganization;
+    return this.findOne(deactivatedOrganization.id);
+  }
+
+  private toResponse(
+    row: typeof organization.$inferSelect,
+    regionName: string | null,
+  ): OrganizationResponseDto {
+    return {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      logoUrl: row.logoUrl,
+      regionId: row.regionId,
+      regionName,
+      foundedDate: row.foundedDate,
+      website: row.website,
+      twitter: row.twitter,
+      isActive: row.isActive,
+      extraData: row.extraData,
+    };
   }
 }
