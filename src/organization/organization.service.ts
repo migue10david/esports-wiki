@@ -33,7 +33,7 @@ export class OrganizationService {
         .values(createOrganizationDto)
         .returning();
 
-      return this.findOne(createdOrganization.id);
+      return this.toResponse(createdOrganization, null);
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException({
@@ -151,7 +151,7 @@ export class OrganizationService {
         });
       }
 
-      return this.findOne(updatedOrganization.id);
+      return this.toResponse(updatedOrganization, null);
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException({
@@ -178,7 +178,7 @@ export class OrganizationService {
       });
     }
 
-    return this.findOne(deactivatedOrganization.id);
+    return this.toResponse(deactivatedOrganization, null);
   }
 
   private toResponse(

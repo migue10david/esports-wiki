@@ -48,14 +48,12 @@ describe('OrganizationService', () => {
     db.insert.mockReturnValue({
       values: jest.fn().mockReturnValue({ returning }),
     });
-    mockFindOne(db, ORGANIZATION_ROW, 'Europe');
-
     await expect(
       service.create({
         slug: ORGANIZATION_ROW.slug,
         name: ORGANIZATION_ROW.name,
       }),
-    ).resolves.toEqual(ORGANIZATION_RESPONSE);
+    ).resolves.toEqual({ ...ORGANIZATION_RESPONSE, regionName: null });
   });
 
   it('returns a coded duplicate-slug conflict', async () => {
@@ -146,10 +144,9 @@ describe('OrganizationService', () => {
         where: jest.fn().mockReturnValue({ returning }),
       }),
     });
-    mockFindOne(db, { ...ORGANIZATION_ROW, isActive: false }, 'Europe');
-
     await expect(service.remove(ORGANIZATION_ID)).resolves.toEqual({
       ...ORGANIZATION_RESPONSE,
+      regionName: null,
       isActive: false,
     });
     expect(db.delete).not.toHaveBeenCalled();
