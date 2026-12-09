@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -9,8 +10,11 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DRIZZLE } from '../db/db.provider';
 import { isUniqueViolation } from '../db/errors/is-unique-violation';
 import { player } from '../db/schema';
+import type { PaginatedResponse } from '../common/http/api-response';
+import { PLAYER_ERROR_CODES } from './player-error-codes';
 import { CreatePlayerDto } from './dto/create-player.dto';
 import { PlayerQueryDto } from './dto/player-query.dto';
+import type { PlayerResponseDto } from './dto/player-response.dto';
 import { UpdatePlayerDto } from './dto/update-player.dto';
 
 @Injectable()
@@ -20,24 +24,29 @@ export class PlayerService {
     private readonly db: PostgresJsDatabase,
   ) {}
 
-  async create(createPlayerDto: CreatePlayerDto) {
+  async create(createPlayerDto: CreatePlayerDto): Promise<PlayerResponseDto> {
     try {
       const [createdPlayer] = await this.db
         .insert(player)
         .values(createPlayerDto)
         .returning();
 
-      return createdPlayer;
+      return this.toResponse(createdPlayer);
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictException('A player with this slug already exists');
+        throw new ConflictException({
+          code: PLAYER_ERROR_CODES.ALREADY_EXISTS,
+          message: 'A player with this slug already exists',
+        });
       }
 
       throw error;
     }
   }
 
-  async findAll(query: PlayerQueryDto) {
+  async findAll(
+    query: PlayerQueryDto,
+  ): Promise<PaginatedResponse<PlayerResponseDto>> {
     const { page, limit, search, gameId, regionId, role, isActive } = query;
     const conditions: SQL[] = [];
 
@@ -88,7 +97,7 @@ export class PlayerService {
     const total = Number(totalResult[0]?.count ?? 0);
 
     return {
-      data,
+      data: data.map((item) => this.toResponse(item)),
       meta: {
         page,
         limit,
@@ -98,20 +107,33 @@ export class PlayerService {
     };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string): Promise<PlayerResponseDto> {
     const [foundPlayer] = await this.db
       .select()
       .from(player)
       .where(eq(player.id, id));
 
     if (!foundPlayer) {
-      throw new NotFoundException('Player not found');
+      throw new NotFoundException({
+        code: PLAYER_ERROR_CODES.NOT_FOUND,
+        message: 'Player not found',
+      });
     }
 
-    return foundPlayer;
+    return this.toResponse(foundPlayer);
   }
 
-  async update(id: string, updatePlayerDto: UpdatePlayerDto) {
+  async update(
+    id: string,
+    updatePlayerDto: UpdatePlayerDto,
+  ): Promise<PlayerResponseDto> {
+    if (Object.keys(updatePlayerDto).length === 0) {
+      throw new BadRequestException({
+        code: PLAYER_ERROR_CODES.EMPTY_UPDATE,
+        message: 'At least one player field must be provided',
+      });
+    }
+
     try {
       const [updatedPlayer] = await this.db
         .update(player)
@@ -120,29 +142,53 @@ export class PlayerService {
         .returning();
 
       if (!updatedPlayer) {
-        throw new NotFoundException('Player not found');
+        throw new NotFoundException({
+          code: PLAYER_ERROR_CODES.NOT_FOUND,
+          message: 'Player not found',
+        });
       }
 
-      return updatedPlayer;
+      return this.toResponse(updatedPlayer);
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictException('A player with this slug already exists');
+        throw new ConflictException({
+          code: PLAYER_ERROR_CODES.ALREADY_EXISTS,
+          message: 'A player with this slug already exists',
+        });
       }
 
       throw error;
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string): Promise<PlayerResponseDto> {
     const [deletedPlayer] = await this.db
       .delete(player)
       .where(eq(player.id, id))
       .returning();
 
     if (!deletedPlayer) {
-      throw new NotFoundException('Player not found');
+      throw new NotFoundException({
+        code: PLAYER_ERROR_CODES.NOT_FOUND,
+        message: 'Player not found',
+      });
     }
 
-    return deletedPlayer;
+    return this.toResponse(deletedPlayer);
+  }
+
+  private toResponse(row: typeof player.$inferSelect): PlayerResponseDto {
+    return {
+      id: row.id,
+      slug: row.slug,
+      nickname: row.nickname,
+      realName: row.realName,
+      gameId: row.gameId,
+      regionId: row.regionId,
+      birthday: row.birthday,
+      isActive: row.isActive,
+      role: row.role,
+      extraData: row.extraData,
+    };
   }
 }

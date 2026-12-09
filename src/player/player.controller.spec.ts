@@ -18,9 +18,15 @@ const PLAYER = {
   slug: 'sample-player',
   nickname: 'Sample',
 };
+const PAGE = {
+  page: 1,
+  limit: 20,
+  total: 0,
+  totalPages: 0,
+};
 const playerService = {
   create: jest.fn().mockResolvedValue(PLAYER),
-  findAll: jest.fn().mockResolvedValue({ data: [], meta: {} }),
+  findAll: jest.fn().mockResolvedValue({ data: [], meta: PAGE }),
   findOne: jest.fn().mockResolvedValue(PLAYER),
   update: jest.fn().mockResolvedValue(PLAYER),
   remove: jest.fn().mockResolvedValue(PLAYER),
@@ -42,7 +48,17 @@ describe('PlayerController access policy', () => {
   });
 
   it('keeps player reads public', async () => {
-    await request(app.getHttpServer()).get('/player').expect(200);
+    await request(app.getHttpServer())
+      .get('/player')
+      .expect(200)
+      .expect({ data: [], meta: PAGE });
+  });
+
+  it('wraps single-player read responses in the standard data envelope', async () => {
+    await request(app.getHttpServer())
+      .get(`/player/${PLAYER_ID}`)
+      .expect(200)
+      .expect({ data: PLAYER });
   });
 
   it.each([
@@ -54,13 +70,20 @@ describe('PlayerController access policy', () => {
           .patch(`/player/${PLAYER_ID}`)
           .send({ nickname: 'Updated' }),
     ],
-    ['delete', () => request(app.getHttpServer()).delete(`/player/${PLAYER_ID}`)],
+    [
+      'delete',
+      () => request(app.getHttpServer()).delete(`/player/${PLAYER_ID}`),
+    ],
   ])('requires authentication to %s a player', async (_operation, send) => {
     await send().expect(401);
   });
 
   it.each([
-    ['USER', 'create', () => request(app.getHttpServer()).post('/player').send(PLAYER)],
+    [
+      'USER',
+      'create',
+      () => request(app.getHttpServer()).post('/player').send(PLAYER),
+    ],
     [
       'USER',
       'update',
@@ -69,7 +92,11 @@ describe('PlayerController access policy', () => {
           .patch(`/player/${PLAYER_ID}`)
           .send({ nickname: 'Updated' }),
     ],
-    ['EDITOR', 'delete', () => request(app.getHttpServer()).delete(`/player/${PLAYER_ID}`)],
+    [
+      'EDITOR',
+      'delete',
+      () => request(app.getHttpServer()).delete(`/player/${PLAYER_ID}`),
+    ],
   ])('denies %s permission to %s players', async (role, _operation, send) => {
     await send().set('Cookie', authCookie(role)).expect(403);
   });
@@ -79,26 +106,28 @@ describe('PlayerController access policy', () => {
       .post('/player')
       .set('Cookie', authCookie('EDITOR'))
       .send(PLAYER)
-      .expect(201);
+      .expect(201)
+      .expect({ data: PLAYER });
     await request(app.getHttpServer())
       .patch(`/player/${PLAYER_ID}`)
       .set('Cookie', authCookie('EDITOR'))
       .send({ nickname: 'Updated' })
-      .expect(200);
+      .expect(200)
+      .expect({ data: PLAYER });
   });
 
   it('allows administrators to delete players', async () => {
     await request(app.getHttpServer())
       .delete(`/player/${PLAYER_ID}`)
       .set('Cookie', authCookie('ADMIN'))
-      .expect(200);
+      .expect(200)
+      .expect({ data: PLAYER });
   });
 });
 
 it('imports AuthModule so Player mutation guards can resolve dependencies', () => {
   const imports = Reflect.getMetadata(MODULE_METADATA.IMPORTS, PlayerModule) as
-    | unknown[]
-    | undefined;
+    unknown[] | undefined;
 
   expect(imports).toContain(AuthModule);
 });
