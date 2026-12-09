@@ -1,6 +1,6 @@
 # Player Module Hardening
 Objective: Align Player CRUD contracts and safeguards with Region while preserving player history. Branch: `feat/auth`.
-Delivery: `ask-on-risk`; chain strategy: `stacked-to-main`; initial forecast ~360 authored changed lines, actual T1-T2 work-unit total 628 (additions plus deletions, generated files excluded). Test runner: `pnpm test --runInBand`.
+Delivery: `ask-on-risk`; chain strategy: `stacked-to-main`; initial forecast ~360 authored changed lines, actual T1-T3 work-unit total 689 (additions plus deletions, generated files excluded). Test runner: `pnpm test --runInBand`.
 
 ## Specs
 
@@ -45,8 +45,8 @@ Acceptance criteria:
 ## Tasks
 - T1 — S2, inline, verified (RED: 7 authorization cases failed because writes were unguarded and AuthModule was absent; GREEN: focused controller suite 10/10), commit: `30ca038`; Risk: item 2 (authentication and authorization).
 - T2 — S1/S3, inline, verified (RED: 9/17 expected contract assertions failed; GREEN: focused tests 17/17 and full suite 35/35), commit: `ae218b6`; Risk: item 3 (public API contract).
-- T3 — S4, inline, verified (RED: both deactivation cases failed against physical delete; GREEN: focused tests 19/19 and full suite 37/37), commit: pending; Risk: item 1 (existing persisted records and history).
-- T4 — S1-S4, inline, pending, commit: run complete verification and close any remaining Player-specific coverage gaps.
+- T3 — S4, inline, verified (RED: both deactivation cases failed against physical delete; GREEN: focused tests 19/19 and full suite 37/37), commit: `9b195c0`; Risk: item 1 (existing persisted records and history).
+- T4 — S1-S4, inline, verified (focused Player tests 19/19; full suite 37/37; build and diff check passed), commit: N/A (verification-only closure).
 
 ## Log
 - L1 (2026-12-08): “ahora haz un plan para el modulo de player en el backend hacer lo mismo que hicimos con region para ponerlo solido”
@@ -60,3 +60,5 @@ Acceptance criteria:
 - L9 (2026-12-08): The actual T1-T2 authored changed-line count is 628, exceeding the ~400-line `ask-on-risk` threshold; a chain strategy decision is required before the next work-unit commit.
 - L10 (2026-12-08): “PRs apilados hacia main (Recomendado)” — selected stacked PRs to main as the future delivery strategy. No PR creation or push is authorized by this selection.
 - L11 (2026-12-08): T3 RED observed both history-preserving deactivation tests failing because remove() physically deleted the Player row. After changing remove() to update only `player.isActive=false`, the focused Player tests passed 19/19 and full suite 37/37; `pnpm build` and `git diff --check` passed.
+- L12 (2026-12-08): T3 is contained in commit `9b195c0`.
+- L13 (2026-12-08): Feature checks are complete: 6 suites/37 tests pass, backend build passes, and diff check passes. The health-indicator test logs its expected mocked authentication failure. No Player schema change or database migration was required; removal now updates only the Player row's `isActive` flag.
