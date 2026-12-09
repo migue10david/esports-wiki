@@ -78,6 +78,13 @@
       "when": 1796218407917,
       "tag": "0010_chubby_solo",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796769980111,
+      "tag": "0011_region_delete_set_null",
+      "breakpoints": true
     }
   ]
 }

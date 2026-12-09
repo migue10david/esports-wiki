@@ -10,7 +10,9 @@ export const player = pgTable('player', {
   gameId: uuid('game_id')
     .notNull()
     .references(() => game.id),
-  regionId: uuid('region_id').references(() => region.id),
+  regionId: uuid('region_id').references(() => region.id, {
+    onDelete: 'set null',
+  }),
   birthday: date('birthday'),
   isActive: boolean('is_active').notNull().default(true),
   role: text('role'),

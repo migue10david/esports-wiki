@@ -6,7 +6,9 @@ export const organization = pgTable('organization', {
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   logoUrl: text('logo_url'),
-  regionId: uuid('region_id').references(() => region.id),
+  regionId: uuid('region_id').references(() => region.id, {
+    onDelete: 'set null',
+  }),
   foundedDate: date('founded_date'),
   website: text('website'),
   twitter: text('twitter'),
