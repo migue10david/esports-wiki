@@ -1,6 +1,6 @@
 # Player Module Hardening
 Objective: Align Player CRUD contracts and safeguards with Region while preserving player history. Branch: `feat/auth`.
-Delivery: `ask-on-risk`; forecast ~360 authored changed lines (additions plus deletions, generated files excluded). Test runner: `pnpm test --runInBand`.
+Delivery: `ask-on-risk`; chain strategy: `stacked-to-main`; initial forecast ~360 authored changed lines, actual T1-T2 work-unit total 628 (additions plus deletions, generated files excluded). Test runner: `pnpm test --runInBand`.
 
 ## Specs
 
@@ -44,8 +44,8 @@ Acceptance criteria:
 
 ## Tasks
 - T1 — S2, inline, verified (RED: 7 authorization cases failed because writes were unguarded and AuthModule was absent; GREEN: focused controller suite 10/10), commit: `30ca038`; Risk: item 2 (authentication and authorization).
-- T2 — S1/S3, inline, verified (RED: 9/17 expected contract assertions failed; GREEN: focused tests 17/17 and full suite 35/35), commit: pending; Risk: item 3 (public API contract).
-- T3 — S4, inline, pending, commit: replace physical Player deletion with history-preserving deactivation and regression tests; Risk: item 1 (existing persisted records and history).
+- T2 — S1/S3, inline, verified (RED: 9/17 expected contract assertions failed; GREEN: focused tests 17/17 and full suite 35/35), commit: `ae218b6`; Risk: item 3 (public API contract).
+- T3 — S4, inline, verified (RED: both deactivation cases failed against physical delete; GREEN: focused tests 19/19 and full suite 37/37), commit: pending; Risk: item 1 (existing persisted records and history).
 - T4 — S1-S4, inline, pending, commit: run complete verification and close any remaining Player-specific coverage gaps.
 
 ## Log
@@ -56,3 +56,7 @@ Acceptance criteria:
 - L5 (2026-12-08): T1 RED observed 7 failing authorization expectations: unauthenticated writes returned success and disallowed roles were accepted; after importing `AuthModule` and applying the Region guard matrix, `pnpm test --runInBand src/player/player.controller.spec.ts` passed 10/10. Commit `30ca038` contains the change.
 - L6 (2026-12-08): Completed the previously authorized Region `ON DELETE SET NULL` migration as separate commit `850ff43`; no personal `.vscode/` or pre-existing `odd/tasks/auth.md` files were included.
 - L7 (2026-12-08): T2 RED observed 9/17 expected API contract assertions failing (raw rows leaked unprojected fields, response envelopes were absent, errors lacked domain codes, and empty PATCH reached Drizzle). After implementation, focused Player tests passed 17/17; the complete suite passed 35/35 across 6 suites, `pnpm build` and `git diff --check` passed. The health-check suite logs its expected mocked DB auth failure while passing.
+- L8 (2026-12-08): T2 is contained in commit `ae218b6`.
+- L9 (2026-12-08): The actual T1-T2 authored changed-line count is 628, exceeding the ~400-line `ask-on-risk` threshold; a chain strategy decision is required before the next work-unit commit.
+- L10 (2026-12-08): “PRs apilados hacia main (Recomendado)” — selected stacked PRs to main as the future delivery strategy. No PR creation or push is authorized by this selection.
+- L11 (2026-12-08): T3 RED observed both history-preserving deactivation tests failing because remove() physically deleted the Player row. After changing remove() to update only `player.isActive=false`, the focused Player tests passed 19/19 and full suite 37/37; `pnpm build` and `git diff --check` passed.

@@ -18,6 +18,7 @@ const PLAYER = {
   slug: 'sample-player',
   nickname: 'Sample',
 };
+const INACTIVE_PLAYER = { ...PLAYER, isActive: false };
 const PAGE = {
   page: 1,
   limit: 20,
@@ -29,7 +30,7 @@ const playerService = {
   findAll: jest.fn().mockResolvedValue({ data: [], meta: PAGE }),
   findOne: jest.fn().mockResolvedValue(PLAYER),
   update: jest.fn().mockResolvedValue(PLAYER),
-  remove: jest.fn().mockResolvedValue(PLAYER),
+  remove: jest.fn().mockResolvedValue(INACTIVE_PLAYER),
 };
 
 describe('PlayerController access policy', () => {
@@ -121,7 +122,7 @@ describe('PlayerController access policy', () => {
       .delete(`/player/${PLAYER_ID}`)
       .set('Cookie', authCookie('ADMIN'))
       .expect(200)
-      .expect({ data: PLAYER });
+      .expect({ data: INACTIVE_PLAYER });
   });
 });
 

@@ -177,4 +177,41 @@ describe('PlayerService', () => {
       });
     }
   });
+
+  it('deactivates a player without deleting the player or its history', async () => {
+    const inactivePlayer = { ...PLAYER_ROW, isActive: false };
+    const returning = jest.fn().mockResolvedValue([inactivePlayer]);
+    const where = jest.fn().mockReturnValue({ returning });
+    const set = jest.fn().mockReturnValue({ where });
+    db.update.mockReturnValue({ set });
+
+    await expect(service.remove(PLAYER_ID)).resolves.toEqual({
+      ...PLAYER_RESPONSE,
+      isActive: false,
+    });
+
+    expect(db.update).toHaveBeenCalled();
+    expect(set).toHaveBeenCalledWith({ isActive: false });
+    expect(where).toHaveBeenCalled();
+    expect(db.delete).not.toHaveBeenCalled();
+  });
+
+  it('returns the stable not-found code when deactivation matches no player', async () => {
+    const returning = jest.fn().mockResolvedValue([]);
+    const where = jest.fn().mockReturnValue({ returning });
+    const set = jest.fn().mockReturnValue({ where });
+    db.update.mockReturnValue({ set });
+
+    try {
+      await service.remove(PLAYER_ID);
+      throw new Error('Expected a missing-player error');
+    } catch (error) {
+      expect(error).toBeInstanceOf(NotFoundException);
+      expect((error as NotFoundException).getResponse()).toMatchObject({
+        code: 'PLAYER_NOT_FOUND',
+        message: 'Player not found',
+      });
+    }
+    expect(db.delete).not.toHaveBeenCalled();
+  });
 });

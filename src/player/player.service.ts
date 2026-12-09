@@ -162,19 +162,20 @@ export class PlayerService {
   }
 
   async remove(id: string): Promise<PlayerResponseDto> {
-    const [deletedPlayer] = await this.db
-      .delete(player)
+    const [deactivatedPlayer] = await this.db
+      .update(player)
+      .set({ isActive: false })
       .where(eq(player.id, id))
       .returning();
 
-    if (!deletedPlayer) {
+    if (!deactivatedPlayer) {
       throw new NotFoundException({
         code: PLAYER_ERROR_CODES.NOT_FOUND,
         message: 'Player not found',
       });
     }
 
-    return this.toResponse(deletedPlayer);
+    return this.toResponse(deactivatedPlayer);
   }
 
   private toResponse(row: typeof player.$inferSelect): PlayerResponseDto {
