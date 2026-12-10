@@ -16,6 +16,12 @@ export class PlayerResponseDto {
   @ApiProperty({ format: 'uuid' })
   gameId!: string;
 
+  @ApiProperty({ example: 'Dota 2', nullable: true })
+  gameName!: string | null;
+
+  @ApiProperty({ example: 'Europe', nullable: true })
+  regionName!: string | null;
+
   @ApiProperty({ format: 'uuid', nullable: true })
   regionId!: string | null;
 

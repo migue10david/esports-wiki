@@ -42,11 +42,21 @@ Acceptance criteria:
 - Do not delete or modify `player_history` records.
 - Checks: tests verify the row remains, is inactive, and its associated history remains unchanged; inspect generated SQL behavior and run the full backend suite.
 
+### S5 — Enrich Player reads with related names
+User request: “haz los cambios en el backend y continua al paso 3 del frontend”
+
+Acceptance criteria:
+- Player list and detail reads expose `gameName` and nullable `regionName`.
+- The query uses joins without removing players that have no region.
+- Existing mutation behavior remains unchanged.
+- Checks: focused Player tests, full backend tests, build, and diff check.
+
 ## Tasks
 - T1 — S2, inline, verified (RED: 7 authorization cases failed because writes were unguarded and AuthModule was absent; GREEN: focused controller suite 10/10), commit: `30ca038`; Risk: item 2 (authentication and authorization).
 - T2 — S1/S3, inline, verified (RED: 9/17 expected contract assertions failed; GREEN: focused tests 17/17 and full suite 35/35), commit: `ae218b6`; Risk: item 3 (public API contract).
 - T3 — S4, inline, verified (RED: both deactivation cases failed against physical delete; GREEN: focused tests 19/19 and full suite 37/37), commit: `9b195c0`; Risk: item 1 (existing persisted records and history).
 - T4 — S1-S4, inline, verified (focused Player tests 19/19; full suite 37/37; build and diff check passed), commit: N/A (verification-only closure).
+- T5 — S5, inline, verified (focused Player tests 9/9; full suite 50/50; build and diff check passed); Risk: item 3 (public API contract).
 
 ## Log
 - L1 (2026-12-08): “ahora haz un plan para el modulo de player en el backend hacer lo mismo que hicimos con region para ponerlo solido”
@@ -62,3 +72,5 @@ Acceptance criteria:
 - L11 (2026-12-08): T3 RED observed both history-preserving deactivation tests failing because remove() physically deleted the Player row. After changing remove() to update only `player.isActive=false`, the focused Player tests passed 19/19 and full suite 37/37; `pnpm build` and `git diff --check` passed.
 - L12 (2026-12-08): T3 is contained in commit `9b195c0`.
 - L13 (2026-12-08): Feature checks are complete: 6 suites/37 tests pass, backend build passes, and diff check passes. The health-indicator test logs its expected mocked authentication failure. No Player schema change or database migration was required; removal now updates only the Player row's `isActive` flag.
+- L14 (2026-12-09): User requested Game and Region names in Player GET responses before continuing the frontend Player form. The existing OrganizationService join pattern is being reused; mutation responses keep their existing single-table return behavior.
+- L15 (2026-12-09): T5 completed the Player GET enrichment with `gameName` and nullable `regionName`; focused tests, full suite, build, and diff check passed. Mutation responses intentionally retain null related names because they use single-table `returning()`.

@@ -145,15 +145,16 @@ export class TeamDivisionService {
   }
 
   async remove(id: string) {
-    const [deletedTeamDivision] = await this.db
-      .delete(teamDivision)
+    const [deactivatedTeamDivision] = await this.db
+      .update(teamDivision)
+      .set({ isActive: false })
       .where(eq(teamDivision.id, id))
       .returning();
 
-    if (!deletedTeamDivision) {
+    if (!deactivatedTeamDivision) {
       throw new NotFoundException('Team division not found');
     }
 
-    return deletedTeamDivision;
+    return deactivatedTeamDivision;
   }
 }

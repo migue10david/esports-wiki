@@ -1,4 +1,14 @@
-import { IsBoolean, IsDateString, IsOptional, IsUUID } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsOptional,
+  IsUUID,
+} from 'class-validator';
+import {
+  PLAYER_HISTORY_STATUSES,
+  type PlayerHistoryStatus,
+} from '../player-history-status';
 
 export class CreatePlayerHistoryDto {
   @IsUUID()
@@ -17,4 +27,8 @@ export class CreatePlayerHistoryDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional()
+  @IsEnum(PLAYER_HISTORY_STATUSES)
+  status?: PlayerHistoryStatus;
 }

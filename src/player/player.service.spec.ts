@@ -27,11 +27,23 @@ const PLAYER_RESPONSE = {
   nickname: 'Sample',
   realName: null,
   gameId: GAME_ID,
+  gameName: null,
   regionId: REGION_ID,
+  regionName: null,
   birthday: null,
   isActive: true,
   role: 'MID',
   extraData: { source: 'test' },
+};
+const PLAYER_LIST_RESPONSE = {
+  ...PLAYER_RESPONSE,
+  gameName: 'Dota 2',
+  regionName: 'Europe',
+};
+const PLAYER_QUERY_ROW = {
+  player: PLAYER_ROW,
+  gameName: 'Dota 2',
+  regionName: 'Europe',
 };
 
 describe('PlayerService', () => {
@@ -90,6 +102,8 @@ describe('PlayerService', () => {
   it('returns mapped list rows and preserves filter and pagination behavior', async () => {
     const rowsQuery = {
       from: jest.fn().mockReturnThis(),
+      innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
@@ -100,6 +114,7 @@ describe('PlayerService', () => {
       where: jest.fn().mockResolvedValue([{ count: '1' }]),
     };
     db.select.mockReturnValueOnce(rowsQuery).mockReturnValueOnce(countQuery);
+    rowsQuery.offset.mockResolvedValue([PLAYER_QUERY_ROW]);
 
     await expect(
       service.findAll({
@@ -112,7 +127,7 @@ describe('PlayerService', () => {
         isActive: false,
       }),
     ).resolves.toEqual({
-      data: [PLAYER_RESPONSE],
+      data: [PLAYER_LIST_RESPONSE],
       meta: { page: 2, limit: 5, total: 1, totalPages: 1 },
     });
 
@@ -124,11 +139,13 @@ describe('PlayerService', () => {
   });
 
   it('returns the stable not-found code for a missing player', async () => {
-    db.select.mockReturnValue({
-      from: jest.fn().mockReturnValue({
-        where: jest.fn().mockResolvedValue([]),
-      }),
-    });
+    const playerQuery = {
+      from: jest.fn().mockReturnThis(),
+      innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      where: jest.fn().mockResolvedValue([]),
+    };
+    db.select.mockReturnValue(playerQuery);
 
     try {
       await service.findOne(PLAYER_ID);
@@ -140,6 +157,20 @@ describe('PlayerService', () => {
         message: 'Player not found',
       });
     }
+  });
+
+  it('includes related game and region names in a single-player response', async () => {
+    const playerQuery = {
+      from: jest.fn().mockReturnThis(),
+      innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      where: jest.fn().mockResolvedValue([PLAYER_QUERY_ROW]),
+    };
+    db.select.mockReturnValue(playerQuery);
+
+    await expect(service.findOne(PLAYER_ID)).resolves.toEqual(
+      PLAYER_LIST_RESPONSE,
+    );
   });
 
   it('rejects empty updates before issuing a database query', async () => {

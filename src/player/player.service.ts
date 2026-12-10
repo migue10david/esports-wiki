@@ -9,7 +9,7 @@ import { and, asc, count, eq, ilike, or, type SQL } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DRIZZLE } from '../db/db.provider';
 import { isUniqueViolation } from '../db/errors/is-unique-violation';
-import { player } from '../db/schema';
+import { game, player, region } from '../db/schema';
 import type { PaginatedResponse } from '../common/http/api-response';
 import { PLAYER_ERROR_CODES } from './player-error-codes';
 import { CreatePlayerDto } from './dto/create-player.dto';
@@ -82,8 +82,14 @@ export class PlayerService {
     const offset = (page - 1) * limit;
     const [data, totalResult] = await Promise.all([
       this.db
-        .select()
+        .select({
+          player,
+          gameName: game.name,
+          regionName: region.name,
+        })
         .from(player)
+        .innerJoin(game, eq(player.gameId, game.id))
+        .leftJoin(region, eq(player.regionId, region.id))
         .where(where)
         .orderBy(asc(player.nickname), asc(player.id))
         .limit(limit)
@@ -97,7 +103,9 @@ export class PlayerService {
     const total = Number(totalResult[0]?.count ?? 0);
 
     return {
-      data: data.map((item) => this.toResponse(item)),
+      data: data.map(({ player: item, regionName, gameName }) =>
+        this.toResponse(item, gameName, regionName),
+      ),
       meta: {
         page,
         limit,
@@ -109,8 +117,14 @@ export class PlayerService {
 
   async findOne(id: string): Promise<PlayerResponseDto> {
     const [foundPlayer] = await this.db
-      .select()
+      .select({
+        player,
+        gameName: game.name,
+        regionName: region.name,
+      })
       .from(player)
+      .innerJoin(game, eq(player.gameId, game.id))
+      .leftJoin(region, eq(player.regionId, region.id))
       .where(eq(player.id, id));
 
     if (!foundPlayer) {
@@ -120,7 +134,11 @@ export class PlayerService {
       });
     }
 
-    return this.toResponse(foundPlayer);
+    return this.toResponse(
+      foundPlayer.player,
+      foundPlayer.gameName,
+      foundPlayer.regionName,
+    );
   }
 
   async update(
@@ -178,13 +196,19 @@ export class PlayerService {
     return this.toResponse(deactivatedPlayer);
   }
 
-  private toResponse(row: typeof player.$inferSelect): PlayerResponseDto {
+  private toResponse(
+    row: typeof player.$inferSelect,
+    gameName: string | null = null,
+    regionName: string | null = null,
+  ): PlayerResponseDto {
     return {
       id: row.id,
       slug: row.slug,
       nickname: row.nickname,
       realName: row.realName,
       gameId: row.gameId,
+      gameName,
+      regionName,
       regionId: row.regionId,
       birthday: row.birthday,
       isActive: row.isActive,
